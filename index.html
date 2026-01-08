@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>senzuraifcards – Pokémon Shop</title>
+
+<style>
+:root{--bg:#020617;--card:#0f172a;--accent:#facc15;--text:#e5e7eb;--ok:#22c55e;--no:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,sans-serif;background:radial-gradient(circle at top,#1e293b,#020617 70%);color:var(--text)}
+
+header{text-align:center;padding:70px 20px}
+header h1{font-size:3.6rem;color:var(--accent);margin:0}
+header p{opacity:.85}
+
+nav{position:sticky;top:0;background:rgba(2,6,23,.9);padding:16px;display:flex;justify-content:center;gap:30px;z-index:10}
+nav a{color:white;text-decoration:none;font-weight:600}
+
+.container{max-width:1500px;margin:auto;padding:40px 20px}
+
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:40px}
+
+.product{background:linear-gradient(145deg,#1e293b,#020617);border-radius:28px;box-shadow:0 35px 100px rgba(0,0,0,.85);overflow:hidden;position:relative}
+
+.badge{position:absolute;top:15px;left:15px;background:var(--accent);color:#000;padding:6px 14px;border-radius:20px;font-weight:800}
+
+.product img{width:100%;height:260px;object-fit:contain;padding:20px}
+
+.product-content{padding:26px}
+
+.product h2{margin:0 0 8px 0;color:var(--accent);font-size:1.6rem}
+
+.price{font-size:1.7rem;font-weight:800;margin-bottom:10px}
+
+.section{margin-bottom:12px}
+.section-title{font-weight:800;font-size:.85rem;color:var(--accent)}
+.section-text{font-size:.9rem;opacity:.9;line-height:1.4}
+
+.stock.ok{color:var(--ok);font-weight:700;margin-top:8px}
+.stock.no{color:var(--no);font-weight:700;margin-top:8px}
+
+button{width:100%;padding:14px;border:none;border-radius:35px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--accent),#f59e0b);margin-top:10px}
+button:disabled{background:#374151}
+
+#cart{position:fixed;right:20px;bottom:20px;background:var(--card);padding:22px;border-radius:25px;width:320px;box-shadow:0 25px 70px rgba(0,0,0,.9)}
+#cart h3{color:var(--accent);margin-top:0}
+#cart ul{padding-left:18px;max-height:180px;overflow:auto}
+
+form{background:var(--card);padding:40px;border-radius:35px;max-width:820px;margin:120px auto;box-shadow:0 35px 100px rgba(0,0,0,.9)}
+form h2{text-align:center;color:var(--accent)}
+label{display:block;margin-top:16px}
+input,textarea{width:100%;padding:13px;border-radius:16px;border:none;margin-top:6px}
+
+footer{text-align:center;padding:45px;opacity:.6}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>senzuraifcards</h1>
+<p>Pokémon booster packy, mystery boxy a karty</p>
+</header>
+
+<nav>
+<a href="#products">Produkty</a>
+<a href="#order">Objednávka</a>
+</nav>
+
+<div class="container">
+
+<section id="products" class="products"></section>
+
+<section id="order">
+<form action="mailto:senzuraifog@gmail.com" method="POST" enctype="text/plain">
+<h2>Objednávka</h2>
+
+<label>Produkty</label>
+<textarea id="orderText" name="Produkty" readonly></textarea>
+
+<label>Jméno</label>
+<input name="Jméno" required>
+
+<label>Adresa</label>
+<input name="Adresa" required>
+
+<label>Telefon</label>
+<input name="Telefon" required>
+
+<label>Email</label>
+<input type="email" name="Email" required>
+
+<button style="margin-top:28px">Odeslat objednávku</button>
+</form>
+</section>
+
+</div>
+
+<div id="cart">
+<h3>🛒 Košík</h3>
+<ul id="cartItems"></ul>
+<strong>Celkem: <span id="total">0</span> Kč</strong>
+<button onclick="clearCart()">Vyprázdnit košík</button>
+</div>
+
+<footer>© 2026 senzuraifcards</footer>
+
+<button id="adminBtn" style="position:fixed;left:15px;bottom:15px;font-size:12px;padding:6px 12px;border-radius:20px;background:#374151;color:white;z-index:9999">Admin</button>
+
+<div id="adminLogin" style="display:none;position:fixed;left:15px;bottom:60px;background:#020617;padding:12px;border-radius:12px;z-index:9999">
+<input id="adminCode" placeholder="Kód">
+<button onclick="checkAdmin()">OK</button>
+</div>
+
+<div id="adminPanel" style="display:none;position:fixed;left:15px;bottom:60px;background:#020617;padding:14px;border-radius:14px;color:white;z-index:9999"></div>
+
+<script>
+const ADMIN_CODE="SPPO12022";
+
+const products=[
+{
+id:1,name:'Evolving Skies Booster Pack',price:1499,stock:1,badge:'BOOSTER',
+img:'https://upload.wikimedia.org/wikipedia/en/3/3b/Pokemon_Evolving_Skies_Booster_Pack.png',
+sections:{
+'Popis':'Oficiální Pokémon TCG booster pack z edice Evolving Skies.',
+'Obsah balení':'10 náhodných karet + 1 energie.',
+'Další informace':'Možnost získání vzácných karet V, VMAX.',
+'Pro koho':'Sběratelé i hráči.'
+}
+},
+{
+id:2,name:'Pokémon 151 Booster Pack',price:499,stock:1,badge:'BOOSTER',
+img:'https://upload.wikimedia.org/wikipedia/en/6/6b/Pokemon_151_Booster_Pack.png',
+sections:{
+'Popis':'Speciální edice s původními 151 Pokémony.',
+'Obsah balení':'10 karet z edice Pokémon 151.',
+'Další informace':'Nostalgická edice.',
+'Pro koho':'Fanoušci první generace.'
+}
+},
+{
+id:3,name:'Surging Sparks Booster Pack',price:179,stock:1,badge:'BOOSTER',
+img:'https://upload.wikimedia.org/wikipedia/en/0/02/Pokemon_TCG_Booster_Pack.png',
+sections:{
+'Popis':'Moderní edice s novými kartami.',
+'Obsah balení':'10 náhodných karet.',
+'Další informace':'Nové mechaniky.',
+'Pro koho':'Aktivní hráči.'
+}
+},
+{
+id:4,name:'Mystery Box',price:399,stock:2,badge:'BOX',
+img:'https://upload.wikimedia.org/wikipedia/commons/3/39/Cardboard_box_closed.png',
+sections:{
+'Popis':'Tajemný box plný Pokémon překvapení.',
+'Obsah balení':'Boostery, karty, promo.',
+'Další informace':'Každý box je jiný.',
+'Pro koho':'Milovníci překvapení.'
+}
+},
+{
+id:5,name:'50 obyčejných Pokémon karet',price:199,stock:2,badge:'KARTY',
+img:'https://upload.wikimedia.org/wikipedia/commons/5/5a/Pokemon_card_back.jpg',
+sections:{
+'Popis':'Balíček běžných karet.',
+'Obsah balení':'50 common/uncommon.',
+'Další informace':'Různé edice.',
+'Pro koho':'Začátečníci.'
+}
+},
+{
+id:6,name:'100 random Pokémon karet',price:299,stock:2,badge:'KARTY',
+img:'https://upload.wikimedia.org/wikipedia/commons/5/5a/Pokemon_card_back.jpg',
+sections:{
+'Popis':'Velký mix karet.',
+'Obsah balení':'100 karet.',
+'Další informace':'Možnost vzácných.',
+'Pro koho':'Sběratelé.'
+}
+}
+];
+
+let cart={};
+const saved=JSON.parse(localStorage.getItem("stock"));
+if(saved)products.forEach(p=>p.stock=saved[p.id]??p.stock);
+
+function available(id){return products.find(p=>p.id===id).stock-(cart[id]||0)}
+
+const productsBox=document.getElementById("products");
+
+function render(){
+productsBox.innerHTML="";
+products.forEach(p=>{
+let info='';
+for(let s in p.sections){
+info+=`
+<div class="section">
+<div class="section-title">${s.toUpperCase()}</div>
+<div class="section-text">${p.sections[s]}</div>
+</div>`;
+}
+productsBox.innerHTML+=`
+<div class="product">
+<div class="badge">${p.badge}</div>
+<img src="${p.img}">
+<div class="product-content">
+<h2>${p.name}</h2>
+<div class="price">${p.price} Kč</div>
+${info}
+<div class="stock ${available(p.id)>0?'ok':'no'}">
+${available(p.id)>0?'Skladem: '+available(p.id):'Vyprodáno'}
+</div>
+<button ${available(p.id)<=0?'disabled':''} onclick="add(${p.id})">Přidat do košíku</button>
+</div></div>`;
+});
+}
+
+function add(id){
+if(available(id)<=0)return;
+cart[id]=(cart[id]||0)+1;
+updateCart();render();
+}
+
+function updateCart(){
+cartItems.innerHTML="";
+let t=0,l=[];
+for(let id in cart){
+let p=products.find(x=>x.id==id);
+cartItems.innerHTML+=`<li>${p.name} × ${cart[id]}</li>`;
+t+=p.price*cart[id];
+l.push(`${p.name} × ${cart[id]}`);
+}
+total.textContent=t;
+document.getElementById("orderText").value=l.join("\n");
+}
+
+function clearCart(){cart={};updateCart();render()}
+
+adminBtn.onclick=()=>adminLogin.style.display="block";
+function checkAdmin(){
+if(adminCode.value===ADMIN_CODE){
+adminLogin.style.display="none";
+adminPanel.style.display="block";
+adminPanel.innerHTML="<b>Admin – sklad</b><br><br>";
+products.forEach(p=>{
+adminPanel.innerHTML+=`${p.name}<br>
+<input type="number" min="0" value="${p.stock}"
+onchange="setStock(${p.id},this.value)"><br><br>`;
+});
+}else alert("Špatný kód");
+}
+
+function setStock(id,val){
+products.find(p=>p.id===id).stock=parseInt(val);
+localStorage.setItem("stock",JSON.stringify(Object.fromEntries(products.map(p=>[p.id,p.stock]))));
+render();
+}
+
+render();
+</script>
+
+</body>
+</html>
